@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<title>POS - ধান চাল ভুট্টা</title>
+<meta name="claude:search" content="A grain-shop point-of-sale app in Bangla for paddy (dhan), rice flour (chal), and corn (bhutta), all priced and sold by kg (paddy rates converted from per-mon pricing). Lets you build a cart, checkout with cash or card while recording both the calculated bill and the actual amount taken, and review sales history and revenue reports. Also called a dokan (shop) billing app or cash register app.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{
+  --bg:#f4f5f7; --surface:#ffffff; --text:#1a1d23; --muted:#6b7280;
+  --border:#e5e7eb; --accent:#2563eb; --accent-text:#ffffff;
+  --danger:#dc2626; --success:#16a34a;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#121317; --surface:#1c1e24; --text:#f1f2f4; --muted:#9aa0ab;
+    --border:#2c2f36; --accent:#3b82f6; --accent-text:#ffffff;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#121317; --surface:#1c1e24; --text:#f1f2f4; --muted:#9aa0ab;
+  --border:#2c2f36; --accent:#3b82f6; --accent-text:#ffffff;
+  color-scheme: dark;
+}
+*{box-sizing:border-box;}
+html,body{height:100%;}
+body{
+  margin:0; background:var(--bg); color:var(--text);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+  display:flex; flex-direction:column;
+}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--surface);z-index:10;}
+header{
+  position:sticky; top:0; padding:14px 16px calc(14px + env(safe-area-inset-top,0px));
+  margin-top:calc(-1 * env(safe-area-inset-top,0px));
+  background:var(--surface); border-bottom:1px solid var(--border); z-index:5;
+  display:flex; align-items:center; justify-content:space-between; gap:8px;
+}
+h1{font-size:16px; margin:0;}
+nav{display:flex; gap:6px;}
+nav button{
+  border:1px solid var(--border); background:var(--surface); color:var(--text);
+  padding:7px 12px; border-radius:8px; font-size:13px; cursor:pointer;
+}
+nav button.active{background:var(--accent); color:var(--accent-text); border-color:var(--accent);}
+main{flex:1; padding:14px 16px 24px; max-width:720px; width:100%; margin:0 auto;}
+.catlabel{font-size:14px; color:var(--muted); margin:16px 0 8px; font-weight:600;}
+.catlabel:first-child{margin-top:0;}
+.grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(130px,1fr)); gap:10px; margin-bottom:6px;}
+.product{
+  background:var(--surface); border:1px solid var(--border); border-radius:10px;
+  padding:12px 10px; text-align:left; cursor:pointer; color:var(--text);
+}
+.product strong{display:block; font-size:14px; margin-bottom:4px;}
+.product span{color:var(--muted); font-size:13px;}
+.addcustom{
+  background:var(--surface); border:1px dashed var(--border); border-radius:10px;
+  padding:12px 10px; color:var(--muted); font-size:13px; cursor:pointer; text-align:center; margin-top:10px; width:100%;
+}
+h2{font-size:14px; color:var(--muted); text-transform:uppercase; letter-spacing:.03em; margin:0 0 10px;}
+.cart{background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:12px;}
+.cart-row{display:flex; align-items:center; gap:8px; padding:8px 0; border-bottom:1px solid var(--border); flex-wrap:wrap;}
+.cart-row:last-of-type{border-bottom:none;}
+.cart-row .name{flex:1 1 100%; font-size:14px;}
+.cart-row .name small{display:block; color:var(--muted);}
+.qty{display:flex; align-items:center; gap:6px;}
+.qty button{width:26px; height:26px; border-radius:6px; border:1px solid var(--border); background:var(--bg); color:var(--text); font-size:15px; cursor:pointer;}
+.qty input{width:56px; text-align:center; padding:5px 2px; border-radius:6px; border:1px solid var(--border); background:var(--bg); color:var(--text); font-size:14px;}
+.rowline{flex:1; display:flex; align-items:center; justify-content:space-between; gap:8px;}
+.empty{color:var(--muted); font-size:14px; text-align:center; padding:20px 0;}
+.totals{margin-top:12px; padding-top:12px; border-top:1px solid var(--border); font-size:14px; display:flex; justify-content:space-between;}
+.totals.bold{font-weight:700; font-size:15px;}
+.actualwrap{margin-top:10px;}
+.actualwrap label{display:block; font-size:12px; color:var(--muted); margin-bottom:4px;}
+.actualwrap input{width:100%; padding:9px; border-radius:8px; border:1px solid var(--border); background:var(--bg); color:var(--text); font-size:15px; font-weight:600;}
+.diffline{font-size:12px; margin-top:6px; color:var(--muted);}
+.diffline.pos{color:var(--success);}
+.diffline.neg{color:var(--danger);}
+.pay{display:flex; gap:8px; margin-top:12px;}
+.pay button{flex:1; padding:9px; border-radius:8px; border:1px solid var(--border); background:var(--bg); color:var(--text); font-size:13px; cursor:pointer;}
+.pay button.sel{background:var(--accent); color:var(--accent-text); border-color:var(--accent);}
+.checkout-btn{width:100%; margin-top:12px; padding:13px; border:none; border-radius:10px; background:var(--success); color:#fff; font-size:15px; font-weight:600; cursor:pointer;}
+.checkout-btn:disabled{opacity:.5;}
+.summary{display:grid; grid-template-columns:repeat(2,1fr); gap:10px; margin-bottom:16px;}
+.stat{background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:12px;}
+.stat .num{font-size:18px; font-weight:700;}
+.stat .lbl{color:var(--muted); font-size:12px;}
+.sale{background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:10px 12px; margin-bottom:8px; font-size:13px;}
+.sale .top{display:flex; justify-content:space-between; font-weight:600; margin-bottom:4px;}
+.sale .items{color:var(--muted);}
+.sale .acct{margin-top:6px; display:flex; justify-content:space-between; color:var(--muted);}
+.sale .top{position:relative;}
+.delbtn{background:none; border:none; color:var(--muted); font-size:15px; cursor:pointer; padding:0 0 0 8px;}
+.confirmrow{display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:4px;}
+.confirmrow span{color:var(--danger); font-size:12px;}
+.confirmrow button{padding:6px 10px; border-radius:6px; border:1px solid var(--border); background:var(--bg); color:var(--text); font-size:12px; cursor:pointer;}
+.confirmrow button.yes{background:var(--danger); color:#fff; border-color:var(--danger);}
+.toast{
+  position:fixed; bottom:calc(20px + env(safe-area-inset-bottom,0px)); left:50%; transform:translateX(-50%);
+  background:var(--success); color:#fff; padding:10px 18px; border-radius:8px; font-size:14px; z-index:20;
+  opacity:0; pointer-events:none; transition:opacity .2s;
+}
+.toast.show{opacity:1;}
+.modal-bg{position:fixed; inset:0; background:rgba(0,0,0,.4); display:none; align-items:center; justify-content:center; z-index:30; padding:20px;}
+.modal-bg.show{display:flex;}
+.modal{background:var(--surface); border-radius:12px; padding:18px; width:100%; max-width:320px;}
+.modal label{display:block; font-size:13px; color:var(--muted); margin:10px 0 4px;}
+.modal input{width:100%; padding:9px; border-radius:8px; border:1px solid var(--border); background:var(--bg); color:var(--text); font-size:14px;}
+.modal-actions{display:flex; gap:8px; margin-top:16px;}
+.modal-actions button{flex:1; padding:10px; border-radius:8px; border:1px solid var(--border); background:var(--bg); color:var(--text); font-size:14px; cursor:pointer;}
+.modal-actions button.primary{background:var(--accent); color:var(--accent-text); border-color:var(--accent);}
+</style>
+</head>
+<body>
+<header>
+  <h1>🌾 ধান · চাল · ভুট্টা</h1>
+  <nav>
+    <button id="tab-checkout" class="active">বিক্রয়</button>
+    <button id="tab-history">ইতিহাস</button>
+  </nav>
+</header>
+<main id="main"></main>
+<div class="toast" id="toast"></div>
+<div class="modal-bg" id="modalBg">
+  <div class="modal">
+    <h2 style="margin-top:0">নতুন আইটেম যোগ করুন</h2>
+    <label>নাম</label>
+    <input id="custName" placeholder="যেমন: গম">
+    <label>দাম (৳ / কেজি)</label>
+    <input id="custPrice" type="number" step="0.01" placeholder="০.০০">
+    <div class="modal-actions">
+      <button id="custCancel">বাতিল</button>
+      <button id="custAdd" class="primary">কার্টে যোগ করুন</button>
+    </div>
+  </div>
+</div>
+<script>
+// মন -> কেজি রূপান্তর: ১ মন = ২৮ কেজি, তাই প্রতি কেজি দাম = (মনের দাম) / ২৮
+const MON_TO_KG = 28;
+const PRODUCTS = [
+  {id:'p1', category:'ধান', name:'উষা ধান', price: 30 / MON_TO_KG, unit:'কেজি'},
+  {id:'p2', category:'ধান', name:'আলো ধান', price: 40 / MON_TO_KG, unit:'কেজি'},
+  {id:'p3', category:'ধান', name:'জিরা ধান', price: 50 / MON_TO_KG, unit:'কেজি'},
+  {id:'p4', category:'চাল', name:'আলো চালের আটা', price: 6, unit:'কেজি'},
+  {id:'p5', category:'চাল', name:'সেদ্ধ চালের আটা', price: 10, unit:'কেজি'},
+  {id:'p6', category:'ভুট্টা', name:'ভুট্টা', price: 3, unit:'কেজি'},
+];
+const CATEGORIES = ['ধান','চাল','ভুট্টা'];
+
+let cart = []; // {id,name,price,qty,unit}
+let payMethod = 'নগদ';
+let tab = 'checkout';
+let actualInput = ''; // চেকআউটে ব্যবহারকারীর টাইপ করা "আসলে নেওয়া" টাকা
+
+let dbHandle = null;      // claude.use('db') namespace, null if unavailable
+let salesCache = [];      // last loaded/known sales, newest first
+let salesSynced = false;  // true once we've confirmed server storage works
+let confirmDeleteId = null; // id of the sale currently showing its delete-confirm row
+
+function askDelete(id){ confirmDeleteId = id; render(); }
+function cancelDelete(){ confirmDeleteId = null; render(); }
+async function deleteSale(id){
+  salesCache = salesCache.filter(s => s.id !== id);
+  confirmDeleteId = null;
+  render();
+  if (dbHandle) {
+    try { await dbHandle.doc('sales/' + id).delete(); return; } catch(e) { /* fall through */ }
+  }
+  const local = loadLocalSales().filter(s => s.id !== id);
+  saveLocalSales(local);
+}
+
+function loadLocalSales(){
+  try { return JSON.parse(localStorage.getItem('pos_sales') || '[]'); }
+  catch(e){ return []; }
+}
+function saveLocalSales(sales){
+  try { localStorage.setItem('pos_sales', JSON.stringify(sales)); } catch(e){}
+}
+
+async function initStorage(){
+  try { dbHandle = await claude.use('db'); } catch(e){ dbHandle = null; }
+  await refreshSales();
+}
+
+async function refreshSales(){
+  if (dbHandle) {
+    try {
+      const snap = await dbHandle.collection('sales').orderBy('time','desc').limit(500).get();
+      salesCache = snap.docs.map(d => d.data());
+      salesSynced = true;
+      return;
+    } catch(e) { /* fall through to local copy below */ }
+  }
+  salesCache = loadLocalSales();
+  salesSynced = false;
+}
+
+async function persistSale(sale){
+  if (dbHandle) {
+    try {
+      await dbHandle.doc('sales/' + sale.id).set(sale);
+      salesSynced = true;
+      return;
+    } catch(e) { /* fall through to local save below */ }
+  }
+  const local = loadLocalSales();
+  local.unshift(sale);
+  saveLocalSales(local);
+  salesSynced = false;
+}
+
+function taka(n){ return '৳' + n.toFixed(2); }
+
+function addToCart(prod){
+  const existing = cart.find(c => c.id === prod.id);
+  if (existing) existing.qty += 1;
+  else cart.push({...prod, qty:1});
+  actualInput = '';
+  render();
+}
+function changeQty(id, delta){
+  const item = cart.find(c => c.id === id);
+  if (!item) return;
+  item.qty = Math.round((item.qty + delta*0.5) * 100) / 100;
+  if (item.qty <= 0) cart = cart.filter(c => c.id !== id);
+  actualInput = '';
+  render();
+}
+function setQty(id, value){
+  const item = cart.find(c => c.id === id);
+  if (!item) return;
+  const v = parseFloat(value);
+  if (isNaN(v) || v <= 0) { cart = cart.filter(c => c.id !== id); }
+  else { item.qty = v; }
+  actualInput = '';
+  render();
+}
+function cartTotal(){
+  return cart.reduce((s,c) => s + c.price * c.qty, 0);
+}
+function actualTotal(){
+  const v = parseFloat(actualInput);
+  return (actualInput !== '' && !isNaN(v)) ? v : cartTotal();
+}
+function showToast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 1600);
+}
+async function completeSale(){
+  if (cart.length === 0) return;
+  const calculated = cartTotal();
+  const actual = actualTotal();
+  const sale = {
+    id: String(Date.now()),
+    time: new Date().toISOString(),
+    items: cart.map(c => ({name:c.name, price:c.price, qty:c.qty, unit:c.unit})),
+    calculated: calculated,
+    actual: actual,
+    diff: Math.round((actual - calculated) * 100) / 100,
+    payment: payMethod
+  };
+  await persistSale(sale);
+  salesCache.unshift(sale);
+  showToast('বিক্রয় সম্পন্ন — ' + taka(actual));
+  cart = [];
+  payMethod = 'নগদ';
+  actualInput = '';
+  render();
+}
+
+function renderCheckout(){
+  let productsHtml = '';
+  CATEGORIES.forEach(cat => {
+    const items = PRODUCTS.filter(p => p.category === cat);
+    if (!items.length) return;
+    productsHtml += `<div class="catlabel">${cat}</div><div class="grid">` + items.map(p => `
+      <button class="product" onclick='addToCart(${JSON.stringify(p)})'>
+        <strong>${p.name}</strong><span>${taka(p.price)} / ${p.unit}</span>
+      </button>`).join('') + `</div>`;
+  });
+
+  const cartHtml = cart.length === 0
+    ? `<div class="empty">কার্ট খালি — উপরে একটি পণ্য নির্বাচন করুন</div>`
+    : cart.map(c => `
+      <div class="cart-row">
+        <div class="name">${c.name}<small>${taka(c.price)} / ${c.unit}</small></div>
+        <div class="rowline">
+          <div class="qty">
+            <button onclick="changeQty('${c.id}',-1)">−</button>
+            <input type="number" step="any" value="${c.qty}" onchange="setQty('${c.id}', this.value)">
+            <span>কেজি</span>
+            <button onclick="changeQty('${c.id}',1)">+</button>
+          </div>
+          <div>${taka(c.price * c.qty)}</div>
+        </div>
+      </div>`).join('');
+
+  const calc = cartTotal();
+  const act = actualTotal();
+  const diff = Math.round((act - calc) * 100) / 100;
+  const diffClass = diff > 0 ? 'pos' : (diff < 0 ? 'neg' : '');
+  const diffText = diff === 0 ? 'হিসাবি বিলের সমান' : (diff > 0 ? `${taka(Math.abs(diff))} বেশি নেওয়া হয়েছে` : `${taka(Math.abs(diff))} কম নেওয়া হয়েছে`);
+
+  return `
+    <h2>পণ্য</h2>
+    ${productsHtml}
+    <button class="addcustom" onclick="openModal()">+ নতুন আইটেম</button>
+    <h2 style="margin-top:18px">কার্ট</h2>
+    <div class="cart">
+      ${cartHtml}
+      <div class="totals"><span>হিসাবি বিল</span><span>${taka(calc)}</span></div>
+      <div class="actualwrap">
+        <label>আসলে কত নেওয়া হয়েছে (৳)</label>
+        <input type="number" step="any" placeholder="${calc.toFixed(2)}" value="${actualInput}" onchange="setActual(this.value)">
+      </div>
+      ${cart.length ? `<div class="diffline ${diffClass}">${diffText}</div>` : ''}
+      <div class="pay">
+        <button class="${payMethod==='নগদ'?'sel':''}" onclick="setPay('নগদ')">💵 নগদ</button>
+        <button class="${payMethod==='কার্ড'?'sel':''}" onclick="setPay('কার্ড')">💳 কার্ড</button>
+      </div>
+      <button class="checkout-btn" ${cart.length===0?'disabled':''} onclick="completeSale()">বিক্রয় সম্পন্ন করুন — ${taka(act)}</button>
+    </div>`;
+}
+
+function renderHistory(){
+  const sales = salesCache;
+  const syncNote = salesSynced
+    ? '<div class="diffline" style="margin-bottom:12px">☁️ আপনার অ্যাকাউন্টে সংরক্ষিত হচ্ছে — অন্য ডিভাইস বা ব্রাউজার থেকে খুললেও থাকবে</div>'
+    : '<div class="diffline neg" style="margin-bottom:12px">⚠️ এখন শুধু এই ব্রাউজারে সংরক্ষিত হচ্ছে — ব্রাউজারের ডেটা মুছলে হারাতে পারে</div>';
+  const totalActual = sales.reduce((s,x) => s + x.actual, 0);
+  const totalCalc = sales.reduce((s,x) => s + x.calculated, 0);
+  const totalDiff = Math.round((totalActual - totalCalc) * 100) / 100;
+  const counts = {};
+  sales.forEach(s => s.items.forEach(i => { counts[i.name] = (counts[i.name]||0) + i.qty; }));
+  const top = Object.entries(counts).sort((a,b) => b[1]-a[1])[0];
+
+  const salesHtml = sales.length === 0
+    ? `<div class="empty">এখনও কোনো বিক্রয় নেই</div>`
+    : sales.map(s => `
+      <div class="sale">
+        <div class="top"><span>${new Date(s.time).toLocaleString('bn-BD')}</span><span>${taka(s.actual)} <button class="delbtn" onclick="askDelete('${s.id}')">🗑</button></span></div>
+        <div class="items">${s.items.map(i => i.qty+' কেজি '+i.name).join(', ')} · ${s.payment}</div>
+        <div class="acct"><span>হিসাবি: ${taka(s.calculated)}</span><span>${s.diff===0?'সমান':(s.diff>0?'+'+taka(s.diff):'−'+taka(Math.abs(s.diff)))}</span></div>
+        ${confirmDeleteId === s.id ? `
+        <div class="confirmrow">
+          <span>এই এন্ট্রি মুছে ফেলবেন?</span>
+          <div>
+            <button onclick="cancelDelete()">না</button>
+            <button class="yes" onclick="deleteSale('${s.id}')">হ্যাঁ, মুছুন</button>
+          </div>
+        </div>` : ''}
+      </div>`).join('');
+
+  return `
+    ${syncNote}
+    <div class="summary">
+      <div class="stat"><div class="num">${sales.length}</div><div class="lbl">বিক্রয়</div></div>
+      <div class="stat"><div class="num">${taka(totalActual)}</div><div class="lbl">আয় (নেওয়া হয়েছে)</div></div>
+      <div class="stat"><div class="num">${taka(totalCalc)}</div><div class="lbl">হিসাবি আয়</div></div>
+      <div class="stat"><div class="num">${totalDiff===0?taka(0):(totalDiff>0?'+':'−')+taka(Math.abs(totalDiff))}</div><div class="lbl">মোট পার্থক্য</div></div>
+      <div class="stat"><div class="num">${top ? top[0] : '—'}</div><div class="lbl">সর্বাধিক বিক্রিত</div></div>
+      <div class="stat"><div class="num">${sales.length ? taka(totalActual/sales.length) : '৳০.০০'}</div><div class="lbl">গড় বিক্রয়</div></div>
+    </div>
+    <h2>সাম্প্রতিক বিক্রয়</h2>
+    ${salesHtml}`;
+}
+
+function render(){
+  document.getElementById('tab-checkout').classList.toggle('active', tab==='checkout');
+  document.getElementById('tab-history').classList.toggle('active', tab==='history');
+  document.getElementById('main').innerHTML = tab === 'checkout' ? renderCheckout() : renderHistory();
+}
+
+function setPay(m){ payMethod = m; render(); }
+function setActual(v){ actualInput = v; render(); }
+function openModal(){ document.getElementById('modalBg').classList.add('show'); document.getElementById('custName').value=''; document.getElementById('custPrice').value=''; }
+function closeModal(){ document.getElementById('modalBg').classList.remove('show'); }
+
+document.getElementById('tab-checkout').onclick = () => { tab='checkout'; render(); };
+document.getElementById('tab-history').onclick = () => {
+  tab='history'; render();
+  refreshSales().then(render);
+};
+document.getElementById('custCancel').onclick = closeModal;
+document.getElementById('custAdd').onclick = () => {
+  const name = document.getElementById('custName').value.trim() || 'নতুন আইটেম';
+  const price = parseFloat(document.getElementById('custPrice').value) || 0;
+  addToCart({id:'c'+Date.now(), name, price, unit:'কেজি'});
+  closeModal();
+};
+
+render();
+initStorage().then(() => { if (tab === 'history') render(); });
+</script>
+</body>
+</html>
